@@ -15,5 +15,5 @@ On StackBlitz the tests start by themselves in the terminal and run again every
 time you save a file (Cmd+S or Ctrl+S). Just edit and save.
 
 Running it on your own machine instead? Use `npm test` once, or
-`npm run test:watch` to rerun on every save. No install needed; Node 22.6 or
+`npm run test:watch` to rerun on every save. Run `npm install` once first. Node 22.6 or
 newer runs the TypeScript files directly.
