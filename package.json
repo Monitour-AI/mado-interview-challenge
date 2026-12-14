@@ -3,7 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test challenge/*.test.ts"
+    "test": "node --test challenge/*.test.ts",
+    "test:watch": "node --test --watch challenge/*.test.ts"
   },
-  "engines": { "node": ">=22.6" }
+  "engines": {
+    "node": ">=22.6"
+  }
 }
