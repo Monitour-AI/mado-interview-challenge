@@ -1,7 +1,7 @@
 # Monitour AI: MADO interview challenge
 
-Thanks for doing this with us. Open `challenge/alerts.ts`. It has four short
-functions to write, from easiest to hardest. They all talk to a pretend API in
+Thanks for doing this with us. Open `challenge/alerts.ts`. It has six short
+parts, from easiest to hardest. The first two are about setTimeout; the rest talk to a pretend API in
 `challenge/fakeApi.ts` that is slow sometimes and fails sometimes, just like a
 real one.
 
