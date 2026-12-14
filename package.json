@@ -1,10 +1,9 @@
 {
-  "name": "mado-interview-challenges",
+  "name": "mado-interview-challenge",
   "private": true,
   "type": "module",
   "scripts": {
-    "test:mobile": "node --test mobile/*.test.ts",
-    "test:assistant": "node --test assistant/*.test.ts"
+    "test": "node --test challenge/*.test.ts"
   },
   "engines": { "node": ">=22.6" }
 }
