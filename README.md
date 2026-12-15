@@ -5,7 +5,7 @@ their supervisor about an alert, with new messages arriving in real time.
 It is written in React Native; here it runs in the browser through
 react-native-web, so the preview on the right shows your widget as you build it.
 
-You have about 15 minutes. Talk through your thinking as you go. It is fine to
+You have about 30 minutes. Talk through your thinking as you go. It is fine to
 not finish; we care more about how you reason than about finishing.
 Use any docs or search you like. Please do not use an AI assistant.
 
