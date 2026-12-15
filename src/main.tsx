@@ -1,4 +1,4 @@
 import { createRoot } from 'react-dom/client';
-import AlertsScreen from './AlertsScreen';
+import ChatWidget from './ChatWidget';
 
-createRoot(document.getElementById('root')!).render(<AlertsScreen />);
+createRoot(document.getElementById('root')!).render(<ChatWidget />);

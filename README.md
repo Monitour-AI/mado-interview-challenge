@@ -1,8 +1,9 @@
 # Monitour AI: MADO interview challenge (React Native)
 
-Build a small alert inbox screen for the Monitour operator app. It is written
-in React Native; here it runs in the browser through react-native-web, so the
-preview on the right shows your screen as you build it.
+Build a live chat widget for the Monitour operator app: an operator talking to
+their supervisor about an alert, with new messages arriving in real time.
+It is written in React Native; here it runs in the browser through
+react-native-web, so the preview on the right shows your widget as you build it.
 
 You have about 15 minutes. Talk through your thinking as you go. It is fine to
 not finish; we care more about how you reason than about finishing.
@@ -10,15 +11,17 @@ Use any docs or search you like. Please do not use an AI assistant.
 
 ## The parts, easiest first
 
-1. `src/components/AlertCard.tsx`: show one alert, with an Acknowledge button.
-2. `src/components/AlertList.tsx`: show a list of cards, or "No alerts".
-3. `src/AlertsScreen.tsx`: load alerts with a hook, keep them in state, and
-   handle acknowledging.
-4. `src/components/FilterBar.tsx` and `AlertsScreen.tsx`: filter All or Open.
-5. Stretch, in `AlertsScreen.tsx`: refresh every 10 seconds.
+1. `src/components/MessageBubble.tsx`: show one message.
+2. `src/components/MessageList.tsx`: show the conversation, or "No messages yet".
+3. `src/components/MessageInput.tsx`: type and send a message.
+4. `src/ChatWidget.tsx`: load history, receive live messages, and send with
+   an instant "Sending..." state.
+5. Stretch, in `ChatWidget.tsx`: hide and open the chat, with an unread count.
 
 Each file has comments saying exactly what to build. `src/api.ts` is a
-pretend API; you do not need to change it.
+pretend chat service; you do not need to change it. In the preview, the
+supervisor replies every few seconds, and any message containing the word
+"fail" fails to send, so you can try every case.
 
 ## Tests
 

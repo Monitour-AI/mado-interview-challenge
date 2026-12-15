@@ -7,6 +7,7 @@ declare module 'react-native' {
 
   export const View: ComponentType<{ style?: Style; children?: ReactNode; testID?: string }>;
   export const Text: ComponentType<{ style?: Style; children?: ReactNode; testID?: string }>;
+  export const ScrollView: ComponentType<{ style?: Style; contentContainerStyle?: Style; children?: ReactNode }>;
   export const Pressable: ComponentType<{
     onPress?: () => void;
     style?: Style;
@@ -15,6 +16,14 @@ declare module 'react-native' {
     accessibilityRole?: 'button';
     testID?: string;
   }>;
-  export const ActivityIndicator: ComponentType<{ color?: string }>;
+  export const TextInput: ComponentType<{
+    value?: string;
+    onChangeText?: (text: string) => void;
+    onSubmitEditing?: () => void;
+    placeholder?: string;
+    placeholderTextColor?: string;
+    style?: Style;
+    testID?: string;
+  }>;
   export const StyleSheet: { create<T extends Record<string, Record<string, unknown>>>(styles: T): T };
 }

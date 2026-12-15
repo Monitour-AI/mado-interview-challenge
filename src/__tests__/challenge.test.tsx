@@ -1,125 +1,175 @@
 import { describe, test, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
-import AlertCard from '../components/AlertCard';
-import AlertList from '../components/AlertList';
-import FilterBar from '../components/FilterBar';
-import AlertsScreen from '../AlertsScreen';
-import type { Alert } from '../api';
+import MessageBubble from '../components/MessageBubble';
+import MessageList from '../components/MessageList';
+import MessageInput from '../components/MessageInput';
+import ChatWidget from '../ChatWidget';
+import type { ChatApi, Message } from '../api';
 
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
+afterEach(cleanup);
+
+const ME = 'Ava (Operator)';
+const SAM = 'Sam (Supervisor)';
+const msg = (id: string, author: string, text: string, extra: Partial<Message> = {}): Message =>
+  ({ id, author, text, sentAt: 0, ...extra });
+const history = () => [msg('m1', SAM, 'Are you on it?'), msg('m2', ME, 'Yes, watching now.')];
+
+// A controllable fake chat service for the tests.
+function fakeApi(opts: { history?: Message[]; sendFails?: boolean } = {}) {
+  let listener: ((m: Message) => void) | null = null;
+  let resolveSend: (m: Message) => void = () => {};
+  let rejectSend: (e: Error) => void = () => {};
+  const api = {
+    fetchMessages: vi.fn(async () => opts.history ?? history()),
+    sendMessage: vi.fn((text: string) => new Promise<Message>((res, rej) => {
+      resolveSend = () => res(msg('server-1', ME, text));
+      rejectSend = rej;
+    })),
+    subscribe: vi.fn((onMessage: (m: Message) => void) => {
+      listener = onMessage;
+      return vi.fn(() => { listener = null; });
+    }),
+  } satisfies ChatApi;
+  return {
+    api,
+    push: (m: Message) => act(() => { listener?.(m); }),
+    isListening: () => listener !== null,
+    finishSend: () => act(async () => { resolveSend(msg('server-1', ME, '')); }),
+    failSend: () => act(async () => { rejectSend(new Error('network error')); }),
+  };
+}
+
+const typeAndSend = (text: string) => {
+  fireEvent.change(screen.getByPlaceholderText('Type a message'), { target: { value: text } });
+  fireEvent.click(screen.getByText('Send'));
+};
+
+describe('Part 1: MessageBubble', () => {
+  test('1a. shows the text and the author', () => {
+    render(<MessageBubble message={msg('m1', SAM, 'Hello')} isMine={false} />);
+    expect(screen.getByText('Hello')).toBeTruthy();
+    expect(screen.getByText(SAM)).toBeTruthy();
+  });
+
+  test('1b. shows "You" instead of the name on your own message', () => {
+    render(<MessageBubble message={msg('m2', ME, 'Hi')} isMine />);
+    expect(screen.getByText('You')).toBeTruthy();
+    expect(screen.queryByText(ME)).toBeNull();
+  });
+
+  test('1c. shows "Sending..." and "Not sent" for those statuses', () => {
+    const { rerender } = render(<MessageBubble message={msg('t', ME, 'Hi', { status: 'sending' })} isMine />);
+    expect(screen.getByText('Sending...')).toBeTruthy();
+    rerender(<MessageBubble message={msg('t', ME, 'Hi', { status: 'failed' })} isMine />);
+    expect(screen.getByText('Not sent')).toBeTruthy();
+    expect(screen.queryByText('Sending...')).toBeNull();
+  });
 });
 
-const openAlert: Alert = { id: 'a1', title: 'Person at loading dock', camera: 'Dock 2', severity: 'high', acknowledged: false };
-const doneAlert: Alert = { id: 'a3', title: 'Gate left open', camera: 'Main gate', severity: 'low', acknowledged: true };
-const sample = (): Alert[] => [
-  { ...openAlert },
-  { id: 'a2', title: 'Vehicle in fire lane', camera: 'North lot', severity: 'medium', acknowledged: false },
-  { ...doneAlert },
-];
-
-describe('Part 1: AlertCard', () => {
-  test('1a. shows the title and camera', () => {
-    render(<AlertCard alert={openAlert} onAcknowledge={() => {}} />);
-    expect(screen.getByText('Person at loading dock')).toBeTruthy();
-    expect(screen.getByText('Dock 2')).toBeTruthy();
+describe('Part 2: MessageList', () => {
+  test('2a. renders every message in order', () => {
+    render(<MessageList messages={[msg('a', SAM, 'first'), msg('b', ME, 'second'), msg('c', SAM, 'third')]} currentUser={ME} />);
+    const texts = screen.getAllByTestId('message').map((el) => el.textContent ?? '');
+    expect(texts).toHaveLength(3);
+    expect(texts[0]).toContain('first');
+    expect(texts[2]).toContain('third');
   });
 
-  test('1b. pressing Acknowledge calls onAcknowledge with the id', () => {
-    const onAcknowledge = vi.fn();
-    render(<AlertCard alert={openAlert} onAcknowledge={onAcknowledge} />);
-    fireEvent.click(screen.getByText('Acknowledge'));
-    expect(onAcknowledge).toHaveBeenCalledWith('a1');
+  test('2b. works out which messages are mine', () => {
+    render(<MessageList messages={history()} currentUser={ME} />);
+    expect(screen.getByText('You')).toBeTruthy();
+    expect(screen.getByText(SAM)).toBeTruthy();
   });
 
-  test('1c. an acknowledged alert shows "Acknowledged" and no button', () => {
-    render(<AlertCard alert={doneAlert} onAcknowledge={() => {}} />);
-    expect(screen.getByText('Acknowledged')).toBeTruthy();
-    expect(screen.queryByText('Acknowledge')).toBeNull();
+  test('2c. shows "No messages yet" when empty', () => {
+    render(<MessageList messages={[]} currentUser={ME} />);
+    expect(screen.getByText('No messages yet')).toBeTruthy();
   });
 });
 
-describe('Part 2: AlertList', () => {
-  test('2a. renders one card per alert', () => {
-    render(<AlertList alerts={sample()} onAcknowledge={() => {}} />);
-    expect(screen.getByText('Person at loading dock')).toBeTruthy();
-    expect(screen.getByText('Vehicle in fire lane')).toBeTruthy();
-    expect(screen.getByText('Gate left open')).toBeTruthy();
+describe('Part 3: MessageInput', () => {
+  test('3a. sends the trimmed text and clears the input', () => {
+    const onSend = vi.fn();
+    render(<MessageInput onSend={onSend} />);
+    typeAndSend('  On my way  ');
+    expect(onSend).toHaveBeenCalledWith('On my way');
+    expect((screen.getByPlaceholderText('Type a message') as HTMLInputElement).value).toBe('');
   });
 
-  test('2b. shows "No alerts" for an empty list', () => {
-    render(<AlertList alerts={[]} onAcknowledge={() => {}} />);
-    expect(screen.getByText('No alerts')).toBeTruthy();
-  });
-
-  test('2c. passes onAcknowledge down to each card', () => {
-    const onAcknowledge = vi.fn();
-    render(<AlertList alerts={sample()} onAcknowledge={onAcknowledge} />);
-    fireEvent.click(screen.getAllByText('Acknowledge')[1]);
-    expect(onAcknowledge).toHaveBeenCalledWith('a2');
+  test('3b. does nothing when the text is empty', () => {
+    const onSend = vi.fn();
+    render(<MessageInput onSend={onSend} />);
+    typeAndSend('   ');
+    expect(onSend).not.toHaveBeenCalled();
   });
 });
 
-describe('Part 3: AlertsScreen', () => {
-  test('3a. shows "Loading..." and then the alerts', async () => {
-    render(<AlertsScreen fetchAlerts={async () => sample()} />);
+describe('Part 4: ChatWidget', () => {
+  test('4a. shows "Loading..." and then the history', async () => {
+    const f = fakeApi();
+    render(<ChatWidget api={f.api} currentUser={ME} />);
     expect(screen.getByText('Loading...')).toBeTruthy();
-    expect(await screen.findByText('Person at loading dock')).toBeTruthy();
-    expect(screen.queryByText('Loading...')).toBeNull();
+    expect(await screen.findByText('Are you on it?')).toBeTruthy();
+    expect(f.api.fetchMessages).toHaveBeenCalledTimes(1);
   });
 
-  test('3b. fetches only once when the screen appears', async () => {
-    const fetchAlerts = vi.fn(async () => sample());
-    render(<AlertsScreen fetchAlerts={fetchAlerts} />);
-    await screen.findByText('Person at loading dock');
-    expect(fetchAlerts).toHaveBeenCalledTimes(1);
+  test('4b. a live message is added to the end', async () => {
+    const f = fakeApi();
+    render(<ChatWidget api={f.api} currentUser={ME} />);
+    await screen.findByText('Are you on it?');
+    f.push(msg('m9', SAM, 'Guard is on the way'));
+    const texts = screen.getAllByTestId('message').map((el) => el.textContent ?? '');
+    expect(texts).toHaveLength(3);
+    expect(texts[0]).toContain('Are you on it?');
+    expect(texts[2]).toContain('Guard is on the way');
   });
 
-  test('3c. shows an error message if loading fails', async () => {
-    render(<AlertsScreen fetchAlerts={async () => { throw new Error('offline'); }} />);
-    expect(await screen.findByText('Could not load alerts')).toBeTruthy();
+  test('4c. your message appears at once as "Sending...", then is confirmed', async () => {
+    const f = fakeApi();
+    render(<ChatWidget api={f.api} currentUser={ME} />);
+    await screen.findByText('Are you on it?');
+    typeAndSend('Checking Dock 2');
+    expect(screen.getByText('Checking Dock 2')).toBeTruthy();
+    expect(screen.getByText('Sending...')).toBeTruthy();
+    expect(f.api.sendMessage).toHaveBeenCalledWith('Checking Dock 2');
+    await f.finishSend();
+    expect(screen.queryByText('Sending...')).toBeNull();
+    expect(screen.getAllByTestId('message')).toHaveLength(3);
   });
 
-  test('3d. acknowledging updates the card and the open count', async () => {
-    render(<AlertsScreen fetchAlerts={async () => sample()} />);
-    expect(await screen.findByText('2 open')).toBeTruthy();
-    fireEvent.click(screen.getAllByText('Acknowledge')[0]);
-    expect(screen.getByText('1 open')).toBeTruthy();
-    expect(screen.getAllByText('Acknowledged')).toHaveLength(2);
-  });
-});
-
-describe('Part 4: filtering', () => {
-  test('4a. FilterBar calls onChange with the option pressed', () => {
-    const onChange = vi.fn();
-    render(<FilterBar value="all" onChange={onChange} />);
-    fireEvent.click(screen.getByText('Open'));
-    expect(onChange).toHaveBeenCalledWith('open');
+  test('4d. a failed send shows "Not sent"', async () => {
+    const f = fakeApi();
+    render(<ChatWidget api={f.api} currentUser={ME} />);
+    await screen.findByText('Are you on it?');
+    typeAndSend('This will fail');
+    await f.failSend();
+    expect(screen.getByText('This will fail')).toBeTruthy();
+    expect(screen.getByText('Not sent')).toBeTruthy();
   });
 
-  test('4b. choosing "Open" hides acknowledged alerts', async () => {
-    render(<AlertsScreen fetchAlerts={async () => sample()} />);
-    await screen.findByText('Gate left open');
-    fireEvent.click(screen.getByText('Open'));
-    expect(screen.queryByText('Gate left open')).toBeNull();
-    expect(screen.getByText('Person at loading dock')).toBeTruthy();
-    fireEvent.click(screen.getByText('All'));
-    expect(screen.getByText('Gate left open')).toBeTruthy();
-  });
-});
-
-describe('Part 5 (stretch): auto refresh', () => {
-  test('5a. refreshes every 10 seconds and stops after unmount', async () => {
-    vi.useFakeTimers();
-    const fetchAlerts = vi.fn(async () => sample());
-    const { unmount } = render(<AlertsScreen fetchAlerts={fetchAlerts} />);
-    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
-    expect(fetchAlerts).toHaveBeenCalledTimes(1);
-    await act(async () => { await vi.advanceTimersByTimeAsync(10_000); });
-    expect(fetchAlerts).toHaveBeenCalledTimes(2);
+  test('4e. stops listening when the widget goes away', async () => {
+    const f = fakeApi();
+    const { unmount } = render(<ChatWidget api={f.api} currentUser={ME} />);
+    await screen.findByText('Are you on it?');
+    expect(f.isListening()).toBe(true);
     unmount();
-    await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
-    expect(fetchAlerts).toHaveBeenCalledTimes(2);
+    expect(f.isListening()).toBe(false);
+    expect(f.api.subscribe).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Part 5 (stretch): hide, open and unread count', () => {
+  test('5a. counts new messages while hidden and resets on open', async () => {
+    const f = fakeApi();
+    render(<ChatWidget api={f.api} currentUser={ME} />);
+    await screen.findByText('Are you on it?');
+    fireEvent.click(screen.getByText('Hide chat'));
+    expect(screen.queryByText('Are you on it?')).toBeNull();
+    f.push(msg('m9', SAM, 'Ping'));
+    f.push(msg('m10', SAM, 'Ping again'));
+    expect(screen.getByText('2 new')).toBeTruthy();
+    fireEvent.click(screen.getByText('Open chat'));
+    expect(screen.queryByText('2 new')).toBeNull();
+    expect(screen.getByText('Ping again')).toBeTruthy();
   });
 });
