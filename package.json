@@ -3,13 +3,26 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test challenge/*.test.ts",
-    "test:watch": "node --test --watch challenge/*.test.ts"
+    "start": "concurrently -n app,tests -c blue,green \"vite --host\" \"vitest\"",
+    "dev": "vite --host",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
-  "engines": {
-    "node": ">=22.6"
+  "dependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-native-web": "0.19.13"
   },
   "devDependencies": {
-    "@types/node": "^22.20.8"
+    "@testing-library/dom": "10.4.0",
+    "@testing-library/react": "16.1.0",
+    "@types/react": "18.3.18",
+    "@types/react-dom": "18.3.5",
+    "@vitejs/plugin-react": "4.3.4",
+    "concurrently": "9.1.2",
+    "jsdom": "25.0.1",
+    "typescript": "5.6.3",
+    "vite": "5.4.19",
+    "vitest": "2.1.9"
   }
 }

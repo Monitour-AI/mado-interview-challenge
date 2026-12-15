@@ -1,19 +1,29 @@
-# Monitour AI: MADO interview challenge
+# Monitour AI: MADO interview challenge (React Native)
 
-Thanks for doing this with us. Open `challenge/alerts.ts`. It has six short
-parts, from easiest to hardest. The first two are about setTimeout; the rest talk to a pretend API in
-`challenge/fakeApi.ts` that is slow sometimes and fails sometimes, just like a
-real one.
+Build a small alert inbox screen for the Monitour operator app. It is written
+in React Native; here it runs in the browser through react-native-web, so the
+preview on the right shows your screen as you build it.
 
 You have about 15 minutes. Talk through your thinking as you go. It is fine to
 not finish; we care more about how you reason than about finishing.
 Use any docs or search you like. Please do not use an AI assistant.
 
-## Run the tests
+## The parts, easiest first
 
-On StackBlitz the tests start by themselves in the terminal and run again every
-time you save a file (Cmd+S or Ctrl+S). Just edit and save.
+1. `src/components/AlertCard.tsx`: show one alert, with an Acknowledge button.
+2. `src/components/AlertList.tsx`: show a list of cards, or "No alerts".
+3. `src/AlertsScreen.tsx`: load alerts with a hook, keep them in state, and
+   handle acknowledging.
+4. `src/components/FilterBar.tsx` and `AlertsScreen.tsx`: filter All or Open.
+5. Stretch, in `AlertsScreen.tsx`: refresh every 10 seconds.
 
-Running it on your own machine instead? Use `npm test` once, or
-`npm run test:watch` to rerun on every save. Run `npm install` once first. Node 22.6 or
-newer runs the TypeScript files directly.
+Each file has comments saying exactly what to build. `src/api.ts` is a
+pretend API; you do not need to change it.
+
+## Tests
+
+On StackBlitz the app and the tests start by themselves. The tests run again
+every time you save a file (Cmd+S or Ctrl+S); watch the terminal.
+
+On your own machine: `npm install`, then `npm start` for the app and tests,
+or `npm test` to run the tests once. Needs Node 20 or newer.
